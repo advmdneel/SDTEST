@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CPMS — Medical Health Records</title>
+  <link rel="stylesheet" href="shared.css" />
+  <style>
+    .records-layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+    .record-card {
+      background: var(--white);
+      border: 1px solid rgba(212,227,240,0.8);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      box-shadow: var(--shadow-sm);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .record-card:hover {
+      border-color: var(--teal);
+      box-shadow: 0 4px 12px rgba(13,27,42,0.04);
+    }
+    .record-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(212,227,240,0.5);
+      padding-bottom: 14px;
+      margin-bottom: 16px;
+    }
+    .record-title {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .record-date {
+      font-size: 12.5px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .clinical-narrative {
+      font-size: 14px;
+      color: var(--text2);
+      line-height: 1.6;
+      margin-bottom: 20px;
+    }
+    .metadata-pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .meta-pill {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text2);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 14px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .meta-pill strong {
+      color: var(--text);
+    }
+    .meta-pill.accent {
+      background: var(--sky);
+      border-color: rgba(0,180,216,0.15);
+      color: var(--teal2);
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-icon">
+          <svg viewBox="0 0 24 24"><path d="M12 2L12 22M2 12L22 12"/><rect x="7" y="7" width="10" height="10" rx="2" stroke-width="1.5"/></svg>
+        </div>
+        <div class="brand-text">
+          <div class="name">CPMS</div>
+          <div class="sub" id="portalSub">Portal</div>
+        </div>
+      </div>
+      <nav class="nav-section">
+        <div class="nav-label">Menu Navigation</div>
+        <a href="#" id="dashLink" class="nav-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          Dashboard
+        </a>
+        <a href="medical-records.html" class="nav-link active">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/></svg>
+          Medical Records
+        </a>
+        <a href="notifications.html" class="nav-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+          Notifications
+        </a>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="user-chip">
+          <div class="user-avatar" id="sidebarAvatar">—</div>
+          <div class="user-info">
+            <div class="user-name" id="sidebarName">Loading...</div>
+            <div class="user-role" id="sidebarRole">User</div>
+          </div>
+        </div>
+        <button class="btn-logout" onclick="logout()">Sign out</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Electronic Health Documentation Matrix</h1>
+          <p class="page-sub" id="recordsPageSub">Securing and presenting verified historical clinical diagnostics logs.</p>
+        </div>
+      </div>
+
+      <div id="recordsContainer" class="records-layout">
+        <div class="loading">Establishing secure connection to health server data layers...</div>
+      </div>
+    </main>
+  </div>
+
+  <div id="toast"></div>
+
+  <script>
+    const BASE = 'http://localhost:7070';
+
+    function getUser() {
+      const u = sessionStorage.getItem('user');
+      if (!u) {
+        window.location.href = 'Login.html';
+        return null;
+      }
+      return JSON.parse(u);
+    }
+
+    function logout() {
+      sessionStorage.clear();
+      window.location.href = 'Login.html';
+    }
+
+    // Dynamic Endpoint Resolver matching User Account Context
+    async function loadMedicalRecords() {
+      const user = getUser();
+      if (!user) return;
+
+      const container = document.getElementById('recordsContainer');
+      const role = user.role.toLowerCase();
+      let targetUrl = '';
+      let isList = false; // whether response is array or single object
+
+      if (role === 'patient') {
+        targetUrl = `${BASE}/api/medical-records/${user.id}`;
+        isList = false;
+        document.getElementById('recordsPageSub').textContent =
+          "Authorized tracking ledger for your verified clinical operations and test parameters.";
+
+      } else if (role === 'doctor') {
+        targetUrl = `${BASE}/api/medical-records/doctor/${user.id}`;
+        isList = true;
+        document.getElementById('recordsPageSub').textContent =
+          "Comprehensive directory of active records for your assigned patients.";
+
+      } else {
+        // Admin: all records
+        targetUrl = `${BASE}/api/medical-records`;
+        isList = true;
+        document.getElementById('recordsPageSub').textContent =
+          "Full system overview of all patient medical records.";
+      }
+
+      try {
+        const res = await fetch(targetUrl);
+
+        if (res.status === 404) {
+          container.innerHTML = `
+            <div class="empty-state">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+              </svg>
+              <p>No medical records found.</p>
+            </div>`;
+          return;
+        }
+
+        if (!res.ok) throw new Error("Server error");
+
+        const data = await res.json();
+
+        // Normalize to always work with an array
+        const records = isList ? data : [data];
+
+        if (!records || records.length === 0) {
+          container.innerHTML = `
+            <div class="empty-state">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+              </svg>
+              <p>No health file entries match this account.</p>
+            </div>`;
+          return;
+        }
+
+        container.innerHTML = records.map(r => `
+          <div class="record-card">
+            <div class="record-header">
+              <div class="record-title">Medical Record</div>
+              <div class="record-date">ID: ${r.recordId}</div>
+            </div>
+
+            <div class="metadata-pill-row" style="margin-bottom: 16px;">
+              <div class="meta-pill accent">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/>
+                  <circle cx="12" cy="7" r="4"/>
+                </svg>
+                Patient ID: <strong>${r.patientId}</strong>
+              </div>
+            </div>
+
+            <div class="record-card" style="background: var(--surface); margin-bottom: 12px;">
+              <div class="record-title" style="font-size:13px; color:var(--muted); margin-bottom:6px;">Diagnosis</div>
+              <p class="clinical-narrative" style="margin:0;">${r.diagnosis || 'No diagnosis recorded.'}</p>
+            </div>
+
+            <div class="record-card" style="background: var(--surface);">
+              <div class="record-title" style="font-size:13px; color:var(--muted); margin-bottom:6px;">Treatment Plan</div>
+              <p class="clinical-narrative" style="margin:0;">${r.treatmentPlan || 'No treatment plan recorded.'}</p>
+            </div>
+          </div>
+        `).join('');
+
+      } catch (err) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <p style="color:var(--red);">Unable to load medical records. Please try again.</p>
+          </div>`;
+      }
+    }
+
+    // Component Session Routing Initialization Handler
+    (() => {
+      const user = getUser();
+      if (user) {
+        document.getElementById('sidebarName').textContent = user.name || 'User';
+        document.getElementById('sidebarRole').textContent = user.role;
+        document.getElementById('sidebarAvatar').textContent = (user.name || 'U').charAt(0).toUpperCase();
+        document.getElementById('portalSub').textContent = `${user.role} Portal`;
+        document.getElementById('dashLink').href = `${user.role.toLowerCase()}-dashboard.html`;
+
+        loadMedicalRecords();
+      }
+    })();
+  </script>
+</body>
+</html>

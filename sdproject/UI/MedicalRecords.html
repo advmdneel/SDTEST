@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CPMS — Medical Records</title>
+  <link rel="stylesheet" href="shared.css" />
+  <style>
+    .records-grid { display: grid; grid-template-columns: 1fr; gap: 20px; }
+
+    .patient-card {
+      background: var(--white);
+      border: 1px solid rgba(212,227,240,0.8);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+      transition: box-shadow 0.15s ease;
+    }
+    .patient-card:hover { box-shadow: 0 4px 16px rgba(13,27,42,0.07); }
+
+    /* Card header */
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 20px 24px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      user-select: none;
+    }
+    .card-header:hover { background: var(--sky); }
+
+    .patient-avatar {
+      width: 44px; height: 44px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--teal), var(--teal2));
+      color: white;
+      font-size: 18px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .patient-meta { flex: 1; }
+    .patient-name { font-size: 15px; font-weight: 600; color: var(--text); }
+    .patient-sub  { font-size: 12px; color: var(--muted); margin-top: 3px; }
+
+    .badge {
+      font-size: 11.5px; font-weight: 600;
+      padding: 4px 12px; border-radius: 20px;
+    }
+    .badge-blood {
+      background: rgba(230,57,70,0.08);
+      color: #e63946;
+      border: 1px solid rgba(230,57,70,0.15);
+    }
+
+    .chevron {
+      width: 16px; height: 16px; color: var(--muted);
+      transition: transform 0.2s ease;
+    }
+    .patient-card.open .chevron { transform: rotate(180deg); }
+
+    /* Card body */
+    .card-body { display: none; padding: 24px; }
+    .patient-card.open .card-body { display: block; }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .info-block {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px;
+    }
+
+    .info-label {
+      font-size: 11px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--muted); margin-bottom: 8px;
+    }
+
+    .info-value {
+      font-size: 14px; color: var(--text2); line-height: 1.5;
+    }
+
+    /* Vitals row */
+    .vitals-row {
+      display: flex; gap: 12px; flex-wrap: wrap;
+      padding: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      margin-bottom: 16px;
+    }
+
+    .vital-item {
+      display: flex; flex-direction: column;
+      align-items: center; gap: 4px;
+      flex: 1; min-width: 80px;
+    }
+
+    .vital-icon { font-size: 18px; }
+    .vital-value { font-size: 18px; font-weight: 700; }
+    .vital-unit  { font-size: 11px; color: var(--muted); }
+    .vital-label { font-size: 11px; color: var(--muted); font-weight: 500; }
+
+    .vital-item.hr .vital-value  { color: #e63946; }
+    .vital-item.bp .vital-value  { color: var(--teal2); }
+    .vital-item.o2 .vital-value  { color: #2a9d8f; }
+
+    .recorded-at {
+      font-size: 12px; color: var(--muted);
+      text-align: right; margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-icon">
+          <svg viewBox="0 0 24 24"><path d="M12 2L12 22M2 12L22 12"/><rect x="7" y="7" width="10" height="10" rx="2" stroke-width="1.5"/></svg>
+        </div>
+        <div class="brand-text">
+          <div class="name">CPMS</div>
+          <div class="sub" id="portalSub">Portal</div>
+        </div>
+      </div>
+      <nav class="nav-section">
+        <div class="nav-label">Menu Navigation</div>
+        <a href="#" id="dashLink" class="nav-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          Dashboard
+        </a>
+        <a href="medical-records.html" class="nav-link active">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/></svg>
+          Medical Records
+        </a>
+        <a href="notifications.html" class="nav-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+          Notifications
+        </a>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="user-chip">
+          <div class="user-avatar" id="sidebarAvatar">—</div>
+          <div class="user-info">
+            <div class="user-name" id="sidebarName">Loading...</div>
+            <div class="user-role" id="sidebarRole">User</div>
+          </div>
+        </div>
+        <button class="btn-logout" onclick="logout()">Sign out</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Medical Records</h1>
+          <p class="page-sub" id="pageSub">Loading...</p>
+        </div>
+      </div>
+      <div id="recordsContainer" class="records-grid">
+        <div class="loading">Fetching patient records...</div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const BASE = 'http://localhost:7070';
+
+    function getUser() {
+      const u = sessionStorage.getItem('user');
+      if (!u) { window.location.href = 'Login.html'; return null; }
+      return JSON.parse(u);
+    }
+
+    function logout() {
+      sessionStorage.clear();
+      window.location.href = 'Login.html';
+    }
+
+    function formatDate(raw) {
+      if (!raw) return '—';
+      return raw.replace('T', ' ').substring(0, 16);
+    }
+
+    function toggle(id) {
+      document.getElementById(id).classList.toggle('open');
+    }
+
+    // ── Doctor view: combined medical + vitals per patient ──────────────────
+    async function loadDoctorRecords(user) {
+      document.getElementById('pageSub').textContent =
+        'Patient health records combining diagnosis and latest vital signs.';
+
+      const container = document.getElementById('recordsContainer');
+      try {
+        const res = await fetch(`${BASE}/api/patient-records/doctor/${user.id}`);
+        if (!res.ok) throw new Error('Server error');
+        const records = await res.json();
+
+        if (!records || records.length === 0) {
+          container.innerHTML = `<div class="empty-state"><p>No patient records found.</p></div>`;
+          return;
+        }
+
+        // Deduplicate by patientId — keep latest vital per patient
+        const patientMap = {};
+        records.forEach(r => {
+          if (!patientMap[r.patientId]) patientMap[r.patientId] = r;
+        });
+        const patients = Object.values(patientMap);
+
+        container.innerHTML = patients.map((r, i) => `
+          <div class="patient-card ${i === 0 ? 'open' : ''}" id="card-${r.patientId}">
+            <div class="card-header" onclick="toggle('card-${r.patientId}')">
+              <div class="patient-avatar">${r.patientName.charAt(0)}</div>
+              <div class="patient-meta">
+                <div class="patient-name">${r.patientName}</div>
+                <div class="patient-sub">ID: ${r.patientId} · DOB: ${r.dateOfBirth}</div>
+              </div>
+              ${r.bloodGroup ? `<span class="badge badge-blood">${r.bloodGroup}</span>` : ''}
+              <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <polyline points="6 9 12 15 18 9"/>
+              </svg>
+            </div>
+            <div class="card-body">
+
+              <!-- Latest Vitals -->
+              <div class="info-label" style="margin-bottom:10px;">Latest Vitals</div>
+              <div class="vitals-row">
+                <div class="vital-item hr">
+                  <div class="vital-icon">❤️</div>
+                  <div class="vital-value">${r.heartRate ?? '—'}</div>
+                  <div class="vital-unit">bpm</div>
+                  <div class="vital-label">Heart Rate</div>
+                </div>
+                <div class="vital-item bp">
+                  <div class="vital-icon">🩺</div>
+                  <div class="vital-value">${r.bloodPressure || '—'}</div>
+                  <div class="vital-unit">mmHg</div>
+                  <div class="vital-label">Blood Pressure</div>
+                </div>
+                <div class="vital-item o2">
+                  <div class="vital-icon">💨</div>
+                  <div class="vital-value">${r.oxygenLevel ?? '—'}</div>
+                  <div class="vital-unit">%</div>
+                  <div class="vital-label">Oxygen Level</div>
+                </div>
+              </div>
+              <div class="recorded-at">Recorded: ${formatDate(r.recordedAt)}</div>
+
+              <!-- Diagnosis & Treatment -->
+              <div class="two-col" style="margin-top:16px;">
+                <div class="info-block">
+                  <div class="info-label">Diagnosis</div>
+                  <div class="info-value">${r.diagnosis}</div>
+                </div>
+                <div class="info-block">
+                  <div class="info-label">Treatment Plan</div>
+                  <div class="info-value">${r.treatmentPlan}</div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        `).join('');
+
+      } catch (err) {
+        container.innerHTML = `<div class="empty-state"><p style="color:var(--red);">Unable to load records.</p></div>`;
+      }
+    }
+
+    // ── Patient view: own single record ─────────────────────────────────────
+    async function loadPatientRecord(user) {
+      document.getElementById('pageSub').textContent =
+        'Your personal medical record and health history.';
+
+      const container = document.getElementById('recordsContainer');
+      try {
+        const res = await fetch(`${BASE}/api/medical-records/${user.id}`);
+        if (res.status === 404) {
+          container.innerHTML = `<div class="empty-state"><p>No medical record found for your account.</p></div>`;
+          return;
+        }
+        if (!res.ok) throw new Error('Server error');
+        const r = await res.json();
+
+        container.innerHTML = `
+          <div class="patient-card open">
+            <div class="card-header">
+              <div class="patient-avatar">${user.name.charAt(0)}</div>
+              <div class="patient-meta">
+                <div class="patient-name">${user.name}</div>
+                <div class="patient-sub">Record ID: ${r.recordId}</div>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="two-col">
+                <div class="info-block">
+                  <div class="info-label">Diagnosis</div>
+                  <div class="info-value">${r.diagnosis || 'No diagnosis recorded.'}</div>
+                </div>
+                <div class="info-block">
+                  <div class="info-label">Treatment Plan</div>
+                  <div class="info-value">${r.treatmentPlan || 'No treatment plan recorded.'}</div>
+                </div>
+              </div>
+            </div>
+          </div>`;
+
+      } catch (err) {
+        container.innerHTML = `<div class="empty-state"><p style="color:var(--red);">Unable to load record.</p></div>`;
+      }
+    }
+
+    // ── Init ─────────────────────────────────────────────────────────────────
+    (() => {
+      const user = getUser();
+      if (!user) return;
+
+      document.getElementById('sidebarName').textContent  = user.name || 'User';
+      document.getElementById('sidebarRole').textContent  = user.role;
+      document.getElementById('sidebarAvatar').textContent = (user.name || 'U').charAt(0).toUpperCase();
+      document.getElementById('portalSub').textContent    = `${user.role} Portal`;
+      document.getElementById('dashLink').href            = `${user.role.toLowerCase()}-dashboard.html`;
+
+      const role = user.role.toLowerCase();
+      if (role === 'doctor') {
+        loadDoctorRecords(user);
+      } else if (role === 'patient') {
+        loadPatientRecord(user);
+      } else {
+        // Admin fallback
+        document.getElementById('pageSub').textContent = 'System-wide medical record overview.';
+        fetch(`${BASE}/api/medical-records`)
+          .then(r => r.json())
+          .then(records => {
+            document.getElementById('recordsContainer').innerHTML = records.length === 0
+              ? `<div class="empty-state"><p>No records found.</p></div>`
+              : records.map(r => `
+                  <div class="patient-card open">
+                    <div class="card-header">
+                      <div class="patient-avatar">P</div>
+                      <div class="patient-meta">
+                        <div class="patient-name">Patient: ${r.patientId}</div>
+                        <div class="patient-sub">Record: ${r.recordId}</div>
+                      </div>
+                    </div>
+                    <div class="card-body">
+                      <div class="two-col">
+                        <div class="info-block">
+                          <div class="info-label">Diagnosis</div>
+                          <div class="info-value">${r.diagnosis}</div>
+                        </div>
+                        <div class="info-block">
+                          <div class="info-label">Treatment Plan</div>
+                          <div class="info-value">${r.treatmentPlan}</div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>`).join('');
+          });
+      }
+    })();
+  </script>
+</body>
+</html>
