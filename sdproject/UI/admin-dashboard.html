@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CPMS — Admin Dashboard</title>
+  <link rel="stylesheet" href="shared.css" />
+  <style>
+    .admin-banner {
+      background: linear-gradient(135deg, var(--navy) 0%, #162C42 100%);
+      border-radius: var(--radius-lg);
+      padding: 28px 32px;
+      margin-bottom: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+    .admin-banner::after {
+      content: '';
+      position: absolute;
+      right: -20px; top: -20px;
+      width: 180px; height: 180px;
+      background: radial-gradient(circle, rgba(0,180,216,0.15), transparent 75%);
+    }
+    .admin-banner h2 {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 22px;
+      font-weight: 700;
+      color: white;
+      letter-spacing: -0.4px;
+    }
+    .admin-banner p { font-size: 13.5px; color: rgba(255,255,255,0.6); margin-top: 4px; }
+    
+    .stat-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+      margin-bottom: 28px;
+    }
+    .stat-card {
+      background: white;
+      border: 1px solid rgba(212,227,240,0.8);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: var(--shadow-sm);
+    }
+    .stat-num {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .stat-label {
+      font-size: 13px;
+      color: var(--text2);
+      margin-top: 2px;
+    }
+    .stat-icon {
+      width: 44px; height: 44px;
+      border-radius: 10px;
+      background: var(--sky);
+      color: var(--teal);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .stat-icon.success { background: rgba(6,214,160,0.08); color: var(--green); }
+    .stat-icon.amber { background: rgba(245,158,11,0.08); color: var(--amber); }
+
+    .btn-purge {
+      background: none;
+      border: 1px solid rgba(23F,68,68,0.2);
+      color: var(--red);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      font-family: 'Inter', sans-serif;
+      transition: all 0.15s ease;
+    }
+    .btn-purge:hover {
+      background: rgba(239,64,64,0.06);
+      border-color: var(--red);
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-icon">
+          <svg viewBox="0 0 24 24"><path d="M12 2L12 22M2 12L22 12"/><rect x="7" y="7" width="10" height="10" rx="2" stroke-width="1.5"/></svg>
+        </div>
+        <div class="brand-text">
+          <div class="name">CPMS</div>
+          <div class="sub">Admin Terminal</div>
+        </div>
+      </div>
+      <nav class="nav-section">
+        <div class="nav-label">Management Control</div>
+        <a href="admin-dashboard.html" class="nav-link active">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          System Registry
+        </a>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="user-chip">
+          <div class="user-avatar" id="adminAvatar">A</div>
+          <div class="user-info">
+            <div class="user-name" id="adminName">Loading...</div>
+            <div class="user-role">Administrator</div>
+          </div>
+        </div>
+        <button class="btn-logout" onclick="logout()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg> Sign Out
+        </button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="admin-banner">
+        <div>
+          <h2>System Operations Node</h2>
+          <p>Real-time analytics processing and identity account administration matrix.</p>
+        </div>
+        <div style="background: rgba(6,214,160,0.1); padding: 8px 16px; border-radius: 20px; border: 1px solid rgba(6,214,160,0.2); color: var(--green); font-size: 12px; font-weight: 600; display:flex; align-items:center; gap:8px;">
+          <span class="pulse"></span> Production Core Sync
+        </div>
+      </div>
+
+      <div class="stat-row">
+        <div class="stat-card">
+          <div>
+            <div class="stat-num" id="metricTotalUsers">—</div>
+            <div class="stat-label">System Identities</div>
+          </div>
+          <div class="stat-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div>
+        </div>
+        <div class="stat-card">
+          <div>
+            <div class="stat-num" id="metricPatients">—</div>
+            <div class="stat-label">Registered Patients</div>
+          </div>
+          <div class="stat-icon success"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="M22 11h-6"/></svg></div>
+        </div>
+        <div class="stat-card">
+          <div>
+            <div class="stat-num" id="metricDoctors">—</div>
+            <div class="stat-label">On-Duty Clinicians</div>
+          </div>
+          <div class="stat-icon amber"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></div>
+        </div>
+      </div>
+
+      <div class="card" style="padding: 24px;">
+        <h3 style="font-family:'DM Sans', sans-serif; font-size:16px; margin-bottom:18px; color:var(--text);">Platform User Directory Matrix</h3>
+        <div class="table-responsive">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Account Holder</th>
+                <th>Authentication Target (Email)</th>
+                <th>Assigned Role Node</th>
+                <th style="text-align: right;">System Adjustments</th>
+              </tr>
+            </thead>
+            <tbody id="adminUserTableBody">
+              <tr>
+                <td colspan="4" style="text-align:center; padding:32px; color:var(--muted)">Connecting to data framework nodes...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div id="toast"></div>
+
+  <script>
+    const BASE = 'http://localhost:7070';
+
+    function getUser() {
+      const u = sessionStorage.getItem('user');
+      if (!u) {
+        window.location.href = 'Login.html';
+        return null;
+      }
+      return JSON.parse(u);
+    }
+
+    function logout() {
+      sessionStorage.clear();
+      window.location.href = 'Login.html';
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 3000);
+    }
+
+    // Main loader mapping metrics counters and standard tables simultaneously
+    async function loadAdminMetricsAndTable() {
+      const tableBody = document.getElementById('adminUserTableBody');
+      try {
+        const res = await fetch(`${BASE}/api/users`);
+        if (!res.ok) throw new Error("Fault reading data registry.");
+        const users = await res.json();
+
+        // Separate and verify context structures
+        const patients = users.filter(u => u.role && u.role.toLowerCase() === 'patient');
+        const doctors  = users.filter(u => u.role && u.role.toLowerCase() === 'doctor');
+
+        // Apply real counter data maps
+        document.getElementById('metricTotalUsers').textContent = users.length;
+        document.getElementById('metricPatients').textContent = patients.length;
+        document.getElementById('metricDoctors').textContent = doctors.length;
+
+        if (!users.length) {
+          tableBody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding:28px; color:var(--muted);">No users registered in database.</td></tr>`;
+          return;
+        }
+
+        // Map live functional templates
+        tableBody.innerHTML = users.map(u => {
+          let badgeColor = 'background: rgba(0,180,216,0.08); color: var(--teal);';
+          if (u.role.toLowerCase() === 'patient') badgeColor = 'background: rgba(6,214,160,0.08); color: var(--green);';
+          if (u.role.toLowerCase() === 'admin') badgeColor = 'background: rgba(22,36,54,0.1); color: var(--navy);';
+
+          return `
+            <tr>
+              <td><strong>${u.name || 'Unnamed Account'}</strong></td>
+              <td>${u.email}</td>
+              <td><span class="badge" style="${badgeColor} text-transform: capitalize; font-weight: 600; font-size:11px; padding:3px 8px; border-radius:4px;">${u.role}</span></td>
+              <td style="text-align: right;">
+                <button class="btn-purge" onclick="purgeUserAccount('${u.id}', '${u.name}')">Purge Records</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+      } catch (err) {
+        tableBody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding:28px; color:var(--red);">Failed to retrieve records from server loop.</td></tr>`;
+      }
+    }
+
+    // Remove user event loop handler mapping back to base parameters
+    async function purgeUserAccount(userId, userName) {
+      if (!confirm(`Are you sure you want to permanently purge accounts for ${userName}?`)) return;
+
+      try {
+        const res = await fetch(`${BASE}/api/users/${userId}`, { method: 'DELETE' });
+        if (res.ok) {
+          showToast(`Account records for ${userName} removed.`);
+          loadAdminMetricsAndTable(); // Refresh dataset values instantly
+        } else {
+          showToast('Failed to drop user entity from database storage.');
+        }
+      } catch {
+        showToast('Communication loss with data orchestration interface.');
+      }
+    }
+
+    // Structural Initialization Sequence
+    (() => {
+      const currentAdmin = getUser();
+      if (currentAdmin) {
+        document.getElementById('adminName').textContent = currentAdmin.name || 'System Admin';
+        document.getElementById('adminAvatar').textContent = (currentAdmin.name || 'A').charAt(0).toUpperCase();
+        loadAdminMetricsAndTable();
+      }
+    })();
+  </script>
+</body>
+</html>
